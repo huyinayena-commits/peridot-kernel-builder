@@ -87,7 +87,7 @@ if [[ -f "$KSUN_DIR/kernel/selinux/selinux.c" ]]; then
   sed -i 's/^int ksu_handle_/__weak int ksu_handle_/g; s/^void ksu_handle_/__weak void ksu_handle_/g; s/^bool ksu_handle_/__weak bool ksu_handle_/g' "$KSUN_DIR/kernel/selinux/selinux.c" || true
 fi
 
-# Generate matching __weak stubs if fs/exec.c references missing sucompat symbols
+# Generate matching __weak stubs if fs/exec.c references missing ksu_* symbols
 python3 - "$KROOT" "$KSUN_DIR" << 'PYEOF'
 import os, re, sys
 root_dir, ksun_dir = sys.argv[1], sys.argv[2]
@@ -96,20 +96,23 @@ for dp, _, fns in os.walk(os.path.join(ksun_dir, "kernel")):
     for fn in fns:
         if fn.endswith((".c", ".h")):
             txt = open(os.path.join(dp, fn), "r", encoding="utf-8", errors="ignore").read()
-            for m in re.finditer(r'\b(ksu_handle_[a-zA-Z0-9_]+)\s*\(', txt):
+            for m in re.finditer(r'\b(ksu_[a-zA-Z0-9_]+)\s*\(', txt):
                 ksun_defined.add(m.group(1))
 exec_c = os.path.join(root_dir, "fs", "exec.c")
 if os.path.isfile(exec_c):
     content = open(exec_c, "r", encoding="utf-8", errors="ignore").read()
     stubs = []
-    for m in re.finditer(r'extern\s+([a-zA-Z0-9_\s\*]+?)\s+(ksu_handle_[a-zA-Z0-9_]+)\s*\(([^;)]*)\)\s*;', content):
+    seen = set()
+    for m in re.finditer(r'extern\s+([a-zA-Z0-9_\s\*]+?)\s+(ksu_[a-zA-Z0-9_]+)\s*\(([^;)]*)\)\s*;', content):
         ret_type, fn_name, raw_args = m.group(1).strip(), m.group(2).strip(), m.group(3).strip()
-        if fn_name in ksun_defined:
+        if fn_name in ksun_defined or fn_name in seen:
             continue
+        seen.add(fn_name)
         ret_stmt = "" if ret_type == "void" else "return 0;"
         stubs.append(f"__weak {ret_type} {fn_name}({raw_args}) {{ {ret_stmt} }}\n")
     if stubs:
-        content = content.rstrip() + "\n\n/* Fallback stubs for KernelSU-Next v3.4+ */\n" + "".join(stubs)
+        print(f"[+] Added __weak stubs for: {sorted(seen)}")
+        content = content.rstrip() + "\n\n/* Fallback stubs for KernelSU-Next v3.4+ / SUSFS */\n" + "".join(stubs)
         open(exec_c, "w", encoding="utf-8").write(content)
 PYEOF
 
