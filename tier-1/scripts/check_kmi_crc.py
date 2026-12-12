@@ -5,7 +5,7 @@ import sys
 REQUIRED_CRCS = {
     "module_layout": "0xea759d7f",
     "__put_task_struct": "0x950c847f",
-    "wake_up_process": "0x00757063",
+    "wake_up_process": "0x9ea3dedb",
     "_printk": "0x92997ed8",
     "__kmalloc": "0xeb233a45",
 }

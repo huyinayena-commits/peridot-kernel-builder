@@ -41,10 +41,15 @@ cd "$KROOT"
 KVER=$(awk -F= '/^VERSION|^PATCHLEVEL|^SUBLEVEL/ {gsub(/ /,"",$2); printf "%s.", $2}' Makefile | sed 's/\.$//')
 log "Kernel base version: $KVER"
 
-# Fix OpenSSL 3.0 undeclared 'key_pass' on Ubuntu 24.04
+# Fix OpenSSL 3.0 undeclared 'key_pass' on Ubuntu 24.04+
 if [[ -f "$KROOT/certs/extract-cert.c" ]]; then
   sed -i '/static.*key_pass/d' "$KROOT/certs/extract-cert.c"
   sed -i '1i __attribute__((unused)) static const char *key_pass;' "$KROOT/certs/extract-cert.c"
+fi
+
+# Fix glibc 2.43 C23 const-preserving strchr() in libbpf.c (Ubuntu 26.04 host)
+if [[ -f "$KROOT/tools/lib/bpf/libbpf.c" ]]; then
+  sed -i 's/next_path = strchr(s, '\'':'\'');/next_path = (char *)strchr(s, '\'':'\'');/g' "$KROOT/tools/lib/bpf/libbpf.c"
 fi
 
 # Integrate KernelSU-Next + SUSFS
