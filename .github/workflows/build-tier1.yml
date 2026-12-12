@@ -1,0 +1,96 @@
+name: Build Vibranium Tier-1 (KMI-Safe)
+
+on:
+  workflow_dispatch:
+    inputs:
+      vibranium_branch:
+        description: "Branch of khargosxh18/kernel_xiaomi_sm8635 (lineage-24 = 6.1.182, 17 = 6.1.176)"
+        required: false
+        default: "lineage-24"
+      ksun_tag:
+        description: "KernelSU-Next release tag"
+        required: false
+        default: "v3.4.2"
+      lto_mode:
+        description: "Clang LTO mode (full or thin)"
+        required: false
+        default: "full"
+
+permissions:
+  contents: write
+
+jobs:
+  build-tier1:
+    name: Vibranium Tier-1 (peridot / SM8635)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Free Disk Space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Checkout Builder Repo
+        uses: actions/checkout@v4
+
+      - name: Install Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ccache curl flex git git-lfs gnupg gperf \
+            libelf-dev liblz4-tool libncurses-dev libssl-dev libxml2 \
+            libxml2-utils lzop rsync schedtool zip zlib1g-dev python3 \
+            pahole dwarves zstd
+
+      - name: Setup Neutron Clang Toolchain
+        id: clang
+        run: |
+          CLANG_DIR="$HOME/neutron-clang"
+          mkdir -p "$CLANG_DIR"
+          curl -sL "https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman" -o /tmp/antman
+          chmod +x /tmp/antman
+          (cd "$CLANG_DIR" && /tmp/antman -S)
+          echo "clang_dir=$CLANG_DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: vibranium-t1-ccache-${{ inputs.vibranium_branch || 'lineage-24' }}-${{ github.sha }}
+          restore-keys: |
+            vibranium-t1-ccache-${{ inputs.vibranium_branch || 'lineage-24' }}-
+            vibranium-t1-ccache-
+
+      - name: Configure ccache
+        run: |
+          ccache -M 5G
+          ccache -z
+
+      - name: Build Tier-1 Kernel & Run KMI CRC Gate
+        env:
+          CLANG_DIR: ${{ steps.clang.outputs.clang_dir }}
+          VIBRANIUM_BRANCH: ${{ inputs.vibranium_branch || 'lineage-24' }}
+          KSUN_TAG: ${{ inputs.ksun_tag || 'v3.4.2' }}
+          LTO_MODE: ${{ inputs.lto_mode || 'full' }}
+        run: |
+          chmod +x tier-1/scripts/build_tier1.sh tier-1/scripts/susfs_integrate.sh tier-1/scripts/check_kmi_crc.py
+          ./tier-1/scripts/build_tier1.sh
+
+      - name: Upload Flashable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vibranium-Tier1-Flashable
+          path: dist/*.zip
+          if-no-files-found: error
+
+      - name: Upload Build Logs & Symvers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vibranium-Tier1-Debug
+          path: |
+            dist/Module.symvers-tier1
+            dist/config-tier1
+            dist/build.log
+          if-no-files-found: warn
