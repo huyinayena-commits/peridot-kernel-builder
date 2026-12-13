@@ -4,17 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       vibranium_branch:
-        description: "Branch of khargosxh18/kernel_xiaomi_sm8635 (lineage-24 = 6.1.182, 17 = 6.1.176)"
+        description: "Branch of khargosxh18/kernel_xiaomi_sm8635 (17 = 6.1.176 KMI-verified, lineage-24 = 6.1.182)"
         required: false
-        default: "lineage-24"
+        default: "17"
       ksun_tag:
         description: "KernelSU-Next release tag"
         required: false
         default: "v3.4.2"
       lto_mode:
-        description: "Clang LTO mode (full or thin)"
+        description: "Clang LTO mode (thin or full)"
         required: false
-        default: "full"
+        default: "thin"
 
 permissions:
   contents: write
@@ -57,9 +57,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.ccache
-          key: vibranium-t1-ccache-${{ inputs.vibranium_branch || 'lineage-24' }}-${{ github.sha }}
+          key: vibranium-t1-ccache-${{ inputs.vibranium_branch || '17' }}-${{ github.sha }}
           restore-keys: |
-            vibranium-t1-ccache-${{ inputs.vibranium_branch || 'lineage-24' }}-
+            vibranium-t1-ccache-${{ inputs.vibranium_branch || '17' }}-
             vibranium-t1-ccache-
 
       - name: Configure ccache
@@ -70,9 +70,9 @@ jobs:
       - name: Build Tier-1 Kernel & Run KMI CRC Gate
         env:
           CLANG_DIR: ${{ steps.clang.outputs.clang_dir }}
-          VIBRANIUM_BRANCH: ${{ inputs.vibranium_branch || 'lineage-24' }}
+          VIBRANIUM_BRANCH: ${{ inputs.vibranium_branch || '17' }}
           KSUN_TAG: ${{ inputs.ksun_tag || 'v3.4.2' }}
-          LTO_MODE: ${{ inputs.lto_mode || 'full' }}
+          LTO_MODE: ${{ inputs.lto_mode || 'thin' }}
         run: |
           chmod +x tier-1/scripts/build_tier1.sh tier-1/scripts/susfs_integrate.sh tier-1/scripts/check_kmi_crc.py
           ./tier-1/scripts/build_tier1.sh

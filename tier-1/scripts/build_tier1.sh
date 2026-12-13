@@ -8,7 +8,7 @@ OUT="$WORK_DIR/out"
 DIST="$BUILDER_ROOT/dist"
 
 VIBRANIUM_REPO="${VIBRANIUM_REPO:-https://github.com/khargosxh18/kernel_xiaomi_sm8635.git}"
-VIBRANIUM_BRANCH="${VIBRANIUM_BRANCH:-lineage-24}"
+VIBRANIUM_BRANCH="${VIBRANIUM_BRANCH:-17}"
 KSUN_REPO="https://github.com/KernelSU-Next/KernelSU-Next"
 KSUN_TAG="${KSUN_TAG:-v3.4.2}"
 SUSFS_REPO="https://gitlab.com/simonpunk/susfs4ksu.git"
@@ -181,8 +181,8 @@ log "Applying Vibranium KMI-safe Tier 1 config (LTO=$LTO_MODE)..."
   -e DAMON_PADDR \
   -e DAMON_SYSFS \
   -e DAMON_RECLAIM \
-  -e DAMON_LRU_SORT \
-  -e ZRAM_WRITEBACK \
+  -d DAMON_LRU_SORT \
+  -d ZRAM_WRITEBACK \
   -e NET_SCH_CAKE \
   -e TCP_CONG_ADVANCED \
   -e TCP_CONG_BBR \
