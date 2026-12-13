@@ -240,11 +240,11 @@ cp -f "$OUT/build.log" "$DIST/build.log"
 log "Running strict KMI CRC gate..."
 python3 "$BUILDER_ROOT/tier-1/scripts/check_kmi_crc.py" "$OUT/Module.symvers"
 
-# Package AnyKernel3 flashable ZIP (Image-only onto boot)
-log "Packaging AnyKernel3 flashable ZIP..."
+# Package AnyKernel3 flashable ZIP (64-bit aarch64 tools, Image-only onto boot)
+log "Packaging 64-bit AnyKernel3 flashable ZIP..."
 AK3="$WORK_DIR/AnyKernel3"
-git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git "$AK3"
-rm -rf "$AK3/.git" "$AK3/README.md" "$AK3/modules" "$AK3/patch" "$AK3/ramdisk"
+rm -rf "$AK3" && mkdir -p "$AK3"
+cp -a "$BUILDER_ROOT/tier-1/anykernel64/." "$AK3/"
 cp -f "$IMG" "$AK3/Image"
 
 cat > "$AK3/anykernel.sh" << EOF
